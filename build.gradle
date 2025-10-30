@@ -6,7 +6,7 @@ plugins {
 }
 
 
-group 'io.github.jopenlibs'
+group 'com.iterable'
 archivesBaseName = 'vault-java-driver'
 version '6.2.0'
 
@@ -125,6 +125,12 @@ if (!hasProperty('ossrhUsername')) {
 if (!hasProperty('ossrhPassword')) {
     ext.ossrhPassword = ''
 }
+if (!hasProperty('githubToken')) {
+    ext.githubToken = System.getenv('GITHUB_TOKEN') ?: ''
+}
+if (!hasProperty('githubActor')) {
+    ext.githubActor = System.getenv('GITHUB_ACTOR') ?: System.getenv('USER') ?: 'unknown'
+}
 
 artifacts {
     archives javadocJar, sourcesJar
@@ -150,9 +156,9 @@ if (hasProperty("publish")) {
                     url = 'https://github.com/jopenlibs/vault-java-driver'
 
                     scm {
-                        connection = 'https://github.com/jopenlibs/vault-java-driver.git'
-                        developerConnection = 'https://github.com/jopenlibs/vault-java-driver.git'
-                        url = 'https://github.com/jopenlibs/vault-java-driver'
+                        connection = 'https://github.com/Iterable/vault-java-driver.git'
+                        developerConnection = 'https://github.com/Iterable/vault-java-driver.git'
+                        url = 'https://github.com/Iterable/vault-java-driver'
                     }
 
                     licenses {
@@ -196,6 +202,7 @@ if (hasProperty("publish")) {
         }
         repositories {
             maven {
+                name = 'MavenCentral'
                 credentials {
                     username "$ossrhUsername"
                     password "$ossrhPassword"
@@ -204,10 +211,20 @@ if (hasProperty("publish")) {
                 def snapshotsRepoUrl = "https://s01.oss.sonatype.org/content/repositories/snapshots/"
                 url = version.endsWith('SNAPSHOT') ? snapshotsRepoUrl : releasesRepoUrl
             }
+            maven {
+                name = 'GitHubPackages'
+                url = uri("https://maven.pkg.github.com/Iterable/vault-java-driver")
+                credentials {
+                    username = githubActor
+                    password = githubToken
+                }
+            }
         }
     }
 
     signing {
+        // Only sign when publishing to Maven Central, not GitHub Packages
+        required = { gradle.taskGraph.hasTask("publishMavenJavaPublicationToMavenCentralRepository") }
         sign publishing.publications.mavenJava
     }
 
